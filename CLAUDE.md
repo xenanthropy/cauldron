@@ -1386,7 +1386,11 @@ sections below.
     keep the musl layout behind a musl check, and on glibc build upstream's
     default (libcrypt.so.2 + libcrypt.so, /usr/include/crypt.h, and
     `--enable-obsolete-api=glibc` for libcrypt.so.1); affected spells then
-    need one recast. Workaround: `LIBS=-lxcrypt cast -c sudo` (untested).
+    need one recast. Workaround: `ac_cv_search_crypt=-lxcrypt cast -c sudo`
+    (configure takes the preset answer and adds -lxcrypt to the plugin's
+    libraries). Not `LIBS=-lxcrypt` (tried on the laptop): configure then
+    finds crypt() with "none required", but sudo's Makefiles set their own
+    LIBS, so the plugin's link fails with "undefined reference to crypt".
     Cauldron adds no hack for it, but the sys and iso checks fail on a
     password-checking program (sudo's sudoers.so, shadow's login/su/passwd,
     sulogin) that links neither a crypt library nor libpam
