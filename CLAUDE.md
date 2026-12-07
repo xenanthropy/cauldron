@@ -1388,7 +1388,8 @@ sections below.
     `--enable-obsolete-api=glibc` for libcrypt.so.1); affected spells then
     need one recast. Workaround: `ac_cv_search_crypt=-lxcrypt cast -c sudo`
     (configure takes the preset answer and adds -lxcrypt to the plugin's
-    libraries). Not `LIBS=-lxcrypt` (tried on the laptop): configure then
+    libraries; confirmed on the laptop, Dec 2026: sudo accepts the
+    password). Not `LIBS=-lxcrypt` (tried on the laptop): configure then
     finds crypt() with "none required", but sudo's Makefiles set their own
     LIBS, so the plugin's link fails with "undefined reference to crypt".
     Cauldron adds no hack for it, but the sys and iso checks fail on a
