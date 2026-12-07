@@ -1375,6 +1375,23 @@ sections below.
     spells whose configure looks for `crypt()` in `-lcrypt` / <crypt.h>
     (shadow, openssh, sudo, perl, python3, ...) may now build without it
     or fail; cauldron's caches of those were built before the change.
+    Confirmed (Dec 2026, maintainer's laptop): sudo compiled there without
+    PAM rejected every password. Its configure only tries `-lcrypt`
+    (`AC_SEARCH_LIBS([crypt], [crypt crypt_d ufc])`), which needs the
+    unversioned libcrypt.so; libcrypt.so.1/.so.2 links only serve programs
+    already linked. Finding none, it warns "no crypt function found,
+    assuming plaintext passwords", builds anyway, and compares the typed
+    password with the shadow hash as text. `su` kept working (shadow's
+    cache predates the rework). Clean fix, for the libxcrypt maintainer:
+    keep the musl layout behind a musl check, and on glibc build upstream's
+    default (libcrypt.so.2 + libcrypt.so, /usr/include/crypt.h, and
+    `--enable-obsolete-api=glibc` for libcrypt.so.1); affected spells then
+    need one recast. Workaround: `LIBS=-lxcrypt cast -c sudo` (untested).
+    Cauldron adds no hack for it, but the sys and iso checks fail on a
+    password-checking program (sudo's sudoers.so, shadow's login/su/passwd,
+    sulogin) that links neither a crypt library nor libpam
+    (`CAULDRON_CRYPT_FILES`, `cauldron_check_crypt`), so a sudo cache built
+    this way can't ship.
   - wget's SSL library is a provider question (`WGET_SSL`, via
     `optional_depends_one_of`): cast unattended without a saved answer,
     it picks "none" and builds `--without-ssl`. Cauldron presets gnutls

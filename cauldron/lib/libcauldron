@@ -837,6 +837,14 @@ function cauldron_sys_check() {
     ((problems++))
   fi
 
+  # programs that check passwords must be able to (CAULDRON_CRYPT_FILES)
+  out=$(cauldron_check_crypt "$target")
+  if [[ -n "$out" ]]
+  then
+    echo "$out"
+    ((problems++))
+  fi
+
   # directory modes (users can't write to a 0755 /tmp)
   for out in "${CAULDRON_FHS_MODES[@]}"
   do
@@ -1043,6 +1051,73 @@ function cauldron_check_cache_configs_file() {
 #-------------------------------------------------------------------------------
 ## @param target directory
 ##
+## Prints the programs of CAULDRON_CRYPT_FILES that can't check a password
+## because they link neither a crypt library nor linux-pam: in the target's
+## tree when the spell is installed there, and in the spell's caches in the
+## target's /var/cache/sorcery. Prints nothing if all is well.
+##
+#-------------------------------------------------------------------------------
+function cauldron_check_crypt() {
+  local target="$1"
+  local packages="$target/var/state/sorcery/packages"
+  local entry=
+  local spell=
+  local pattern=
+  local file=
+  local cache=
+  local files=
+  local tree=
+  local tmp=
+
+  for entry in "${CAULDRON_CRYPT_FILES[@]}"
+  do
+    spell="${entry%%:*}"
+    pattern="${entry#*:}"
+    if grep -q "^$spell:[^:]*:\(installed\|held\):" "$packages" \
+      2> "$CAULDRON_NULL"
+    then
+      [[ -n "$tree" ]] ||
+        tree=$(cd "$target" && find bin sbin lib lib64 usr/bin usr/sbin \
+          usr/lib usr/lib64 usr/libexec -xdev -type f 2> "$CAULDRON_NULL")
+      for file in $(grep -Ex "$pattern" <<< "$tree")
+      do
+        cauldron_check_crypt_file "$target/$file" ||
+          echo "/$file can't check passwords (links no crypt library or PAM)"
+      done
+    fi
+    for cache in "$target/var/cache/sorcery/$spell"-[0-9]*.tar*
+    do
+      [[ -f "$cache" ]] || continue
+      files=$("${CAULDRON_CMD_TAR[@]}" -tf "$cache" | grep -Ex "$pattern")
+      [[ -n "$files" ]] || continue
+      tmp=$(mktemp -d "${CAULDRON_TMP:-/tmp}/crypt-check.XXXXXX") || continue
+      "${CAULDRON_CMD_TAR[@]}" -xf "$cache" -C "$tmp" $files
+      for file in $files
+      do
+        cauldron_check_crypt_file "$tmp/$file" ||
+          echo "$file in the spell cache ${cache##*/} can't check passwords" \
+            "(links no crypt library or PAM)"
+      done
+      "${CAULDRON_CMD_RM_FORCE[@]}" -r "$tmp"
+    done
+  done
+}
+
+#-------------------------------------------------------------------------------
+## @param file
+##
+## Returns success if the binary links a crypt library (libcrypt, libxcrypt)
+## or linux-pam (libpam), i.e. has a way to check a password.
+##
+#-------------------------------------------------------------------------------
+function cauldron_check_crypt_file() {
+  "${CAULDRON_CMD_READELF[@]}" "$1" 2> "$CAULDRON_NULL" |
+    grep -Eq 'NEEDED.*\[lib(x?crypt|pam)\.so'
+}
+
+#-------------------------------------------------------------------------------
+## @param target directory
+##
 ## Prints what in the target other users can't reach although they must:
 ## directories that aren't readable and searchable by all (except those in
 ## CAULDRON_PRIVATE_DIRS and below them), programs in the bin directories
@@ -1235,6 +1310,15 @@ function cauldron_iso_check() {
 
   # configuration files that the spells' caches must carry
   out=$(cauldron_check_cache_configs "$target")
+  if [[ -n "$out" ]]
+  then
+    echo "$out"
+    ((problems++))
+  fi
+
+  # programs that check passwords must be able to, in the live system and
+  # in the caches it installs (sudo: CAULDRON_CRYPT_FILES)
+  out=$(cauldron_check_crypt "$target")
   if [[ -n "$out" ]]
   then
     echo "$out"
