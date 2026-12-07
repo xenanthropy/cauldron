@@ -1397,6 +1397,9 @@ sections below.
     sulogin) that links neither a crypt library nor libpam
     (`CAULDRON_CRYPT_FILES`, `cauldron_check_crypt`), so a sudo cache built
     this way can't ship.
+    Proposed fix for the spell (musl-only layout, upstream's on glibc):
+    `docs/team-patches/libxcrypt-musl-only.patch` (Dec 2026, waiting on the
+    rework's author; see the README there).
   - wget's SSL library is a provider question (`WGET_SSL`, via
     `optional_depends_one_of`): cast unattended without a saved answer,
     it picks "none" and builds `--without-ssl`. Cauldron presets gnutls

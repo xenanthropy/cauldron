@@ -1,0 +1,20 @@
+Patches proposed to the Source Mage team (grimoire, sorcery), kept here so
+they don't get lost while they wait for a decision. They are not used by
+cauldron's build; cauldron's own workarounds are in
+cauldron/etc/toolchain/grimoire_hacks/.
+
+libxcrypt-musl-only.patch (Dec 2026, proposed, waiting on the author of
+the rework):
+  For crypto/libxcrypt at grimoire commit 57042108. Keeps the Nov 2026
+  libxcrypt rework (header in xcrypt/, library built as libxcrypt, the
+  libcrypt.so.2 link) on musl only; on glibc the spell builds upstream's
+  layout again (libcrypt.so, <crypt.h>, -lcrypt), which is what other
+  distributions ship and what configure scripts look for (sudo built
+  without PAM accepted no password otherwise). The links move from FINAL
+  to INSTALL so they are tracked and in caches; on glibc,
+  libxcrypt.so.N -> libcrypt.so.N keeps programs built during the rework
+  working. PATCHLEVEL=1 recasts it. Apply from the grimoire's crypto/
+  directory with `patch -p1`; fill in the HISTORY entry's NAME <EMAIL>.
+  Tested by building libxcrypt 4.5.2 in both layouts (not in a cast).
+  If merged: remove cauldron's grimoire_hacks/libxcrypt (both create
+  INSTALL) and update CLAUDE.md's libxcrypt entry.
