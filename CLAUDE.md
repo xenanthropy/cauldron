@@ -1406,6 +1406,18 @@ sections below.
     delete the ones meant to be unused), and a check in the grimoire's
     tooling; sorcery could also warn when a spell file exists but isn't
     executable.
+  - sudo's `suggest_depends TEXT-EDITOR` (for visudo): unattended, sorcery
+    takes the first installed provider in its own order, which in the build
+    chroot (jed, nano and vim installed) was jed, so the ISO's sudo cache
+    recorded `jed(TEXT-EDITOR)` and installing it pulled in jed and slang
+    (seen by the maintainer, Dec 2026). Cauldron now ships a
+    `default_providers` (`nano:TEXT-EDITOR:on`; nano is in the base system)
+    and points recorded TEXT-EDITOR answers in the build chroot at it. To
+    pick it up in an existing build tree without updating its grimoire
+    (`toolchain prepare` does it too, but also fetches a new grimoire):
+    copy the file to build/var/state/sorcery/, `sed -i
+    's/^sudo:jed(TEXT-EDITOR)/sudo:nano(TEXT-EDITOR)/'` its `depends`,
+    delete `build/var/cache/sorcery/sudo-*`, then `iso`.
   - Defaults worth reviewing: python3 builds without readline and sqlite
     unless asked; nghttp2's python bindings default on when python3 is
     installed (pulls boost + openmpi).
@@ -1971,7 +1983,8 @@ sections below.
     hack files that are spell scripts get their x bit set
     (`cauldron_sorcerous_cauldron_defaults`): sorcery only runs a
     SUB_DEPENDS etc. that is executable ("missing SUB_DEPENDS!" otherwise).
-  - `etc/toolchain/sorcery/default_depends`: nghttp2 without python/boost
+  - `etc/toolchain/sorcery/default_depends`: nghttp2 without python/boost;
+    `default_providers`: nano as TEXT-EDITOR (sudo)
   - `iso.runtime` lists `fuse` (undeclared e2fsprogs dependency); `iso.install`
     had left out git (rust; back since the team's fix, Nov 2026)
   - busybox is linked dynamically and its libraries copied into the

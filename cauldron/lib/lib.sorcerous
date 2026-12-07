@@ -989,6 +989,15 @@ function cauldron_sorcerous_cauldron_defaults() {
         return $ERR_SORCEROUS_DEFAULT_SETTINGS
   fi
 
+  # default providers (default_providers), e.g. which editor sudo records
+  if [[ -f "$CAULDRON_CONFIG/toolchain/sorcery/default_providers" ]]
+  then
+    "${CAULDRON_CMD_CP_FORCE[@]}" \
+      "$CAULDRON_CONFIG/toolchain/sorcery/default_providers" \
+      "$target/var/state/sorcery/default_providers" ||
+        return $ERR_SORCEROUS_DEFAULT_SETTINGS
+  fi
+
   # spell scripts the grimoire ships without the x bit, which sorcery skips
   # (CAULDRON_SORCERY_EXECUTABLE)
   local script=
@@ -1013,6 +1022,27 @@ function cauldron_sorcerous_cauldron_defaults() {
       "s/^${answer%:*}:\(on\|off\):/${answer}:/" "$db" ||
       return $ERR_SORCEROUS_DEFAULT_SETTINGS
   done
+
+  # recorded provider choices win over default_providers too: point every
+  # enabled one at the default provider ("spell:jed(TEXT-EDITOR):on:..."
+  # becomes "spell:nano(TEXT-EDITOR):on:..."). Caches built before keep the
+  # old choice until they are rebuilt.
+  local line=
+  local provider=
+  local feature=
+  [[ -f "$CAULDRON_CONFIG/toolchain/sorcery/default_providers" ]] &&
+  while read -r line
+  do
+    [[ "$line" == *:*:on ]] || continue
+    provider="${line%%:*}"
+    feature="${line#*:}"
+    feature="${feature%:on}"
+    [[ -f "$db" ]] || break
+    "${CAULDRON_CMD_SEDFILE[@]}" \
+      "s/^\([^:]*\):[^:(]*(${feature}):on:/\1:${provider}(${feature}):on:/" \
+      "$db" ||
+      return $ERR_SORCEROUS_DEFAULT_SETTINGS
+  done < "$CAULDRON_CONFIG/toolchain/sorcery/default_providers"
 
   return $ERR_OK
 }

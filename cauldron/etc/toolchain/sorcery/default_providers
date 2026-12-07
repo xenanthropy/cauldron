@@ -1,0 +1,7 @@
+# default providers for features spells ask for (sorcery's default_providers,
+# format provider-spell:FEATURE:on|off). Without one, sorcery takes the first
+# installed provider in its own order, and recorded answers travel in the
+# caches: sudo's `suggest_depends TEXT-EDITOR` (for visudo) picked jed, so
+# installing the sudo cache also installed jed and slang. nano is in the base
+# system.
+nano:TEXT-EDITOR:on
