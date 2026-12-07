@@ -627,7 +627,11 @@ Other ideas for later:
   compressed); firmware 248 files / 80 MB -> 1837 / 435 MB (nvidia 153,
   amdgpu 102, netronome 35 (data-centre NICs), mediatek 18, brcm 17,
   i915 11); initramfs unchanged (7.1 MiB); isofs.img 655 -> 882 MiB; ISO
-  717 -> 945 MiB. Not yet on hardware. Possible trims later: module
+  717 -> 945 MiB. On hardware (maintainer's laptop, Dec 2026, the
+  20261117 ISO): full install with simpleinit works, the installed system
+  boots with the new kernel and loads its modules. (The installed
+  system's rotation/font options have to go into GRUB_CMDLINE_LINUX_DEFAULT
+  by hand; the ISO's DMI quirks only apply to the ISO.) Possible trims later: module
   compression (maintainer: later), firmware of data-centre NICs
   (netronome, liquidio). Next (agreed): ship the modified Void config on
   the ISO as a starting config for `install kernel-source`, with a `make
