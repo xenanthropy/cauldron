@@ -18,3 +18,11 @@ the rework):
   Tested by building libxcrypt 4.5.2 in both layouts (not in a cast).
   If merged: remove cauldron's grimoire_hacks/libxcrypt (both create
   INSTALL) and update CLAUDE.md's libxcrypt entry.
+
+libxcrypt-file-lists.txt (Dec 2026, asked for by the rework's author):
+  The files the libxcrypt spell installs before and after the rework, on
+  glibc, with the default answers and with glibc-compatible ones
+  (libcrypt.so.1), and what goes missing. Found while making it: in the
+  .so.1 setup FINAL's libcrypt.so.2 -> libxcrypt.so.2 link dangles and
+  nothing provides libcrypt.so.1 any more; and with the default "strong"
+  hashes, the obsolete-API answer is ignored (configure forces it off).

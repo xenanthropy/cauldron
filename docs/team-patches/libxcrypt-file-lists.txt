@@ -1,0 +1,168 @@
+libxcrypt 4.5.2: files installed by the crypto/libxcrypt spell before and
+after the musl rework (commits 96274cef, ad50360f, 57042108)
+
+Built 2026-12-08 on x86_64 glibc from the 4.5.2 sources, with the spell's
+own BUILD/PRE_BUILD steps at 96274cef~1 ("before") and at 57042108
+("after"; FINAL's libcrypt.so.2 link added by hand), sorcery's
+default_build configure flags, and the spell's CONFIGURE answers:
+static libraries on, obsolete API stubs off.
+
+Two configurations:
+  A. the spell's defaults: hashes "strong", obsolete APIs "none"
+  B. hashes "glibc", obsolete APIs "glibc" (glibc-compatible
+     libcrypt.so.1; what a system that relied on glibc's old libcrypt
+     needs)
+
+Note on the obsolete-API question: with the default hashes ("strong"),
+the old DES hash is left out, and libxcrypt's configure then forces
+--enable-obsolete-api=no ("--enable-hashes=strong forces
+--enable-obsolete-api=no", configure.ac lines 442-453). So answering
+"glibc" to the obsolete-API question changes nothing unless the hash
+list includes DES (e.g. "glibc" or "all"). Answer "glibc" to both, as
+in B, to get libcrypt.so.1.
+
+Man pages (identical in every build, left out of the diffs below):
+  /usr/share/man/man3/crypt.3
+  /usr/share/man/man3/crypt_checksalt.3
+  /usr/share/man/man3/crypt_gensalt.3
+  /usr/share/man/man3/crypt_gensalt_ra.3
+  /usr/share/man/man3/crypt_gensalt_rn.3
+  /usr/share/man/man3/crypt_preferred_method.3
+  /usr/share/man/man3/crypt_r.3
+  /usr/share/man/man3/crypt_ra.3
+  /usr/share/man/man3/crypt_rn.3
+  /usr/share/man/man5/crypt.5
+
+==================================================================
+A. defaults (strong hashes, no obsolete APIs)
+==================================================================
+
+Before:
+  /usr/include/crypt.h
+  /usr/lib/libcrypt.a
+  /usr/lib/libcrypt.la
+  /usr/lib/libcrypt.so -> libcrypt.so.2.0.0
+  /usr/lib/libcrypt.so.2 -> libcrypt.so.2.0.0
+  /usr/lib/libcrypt.so.2.0.0
+  /usr/lib/pkgconfig/libcrypt.pc -> libxcrypt.pc
+  /usr/lib/pkgconfig/libxcrypt.pc
+
+After:
+  /usr/include/xcrypt/crypt.h
+  /usr/lib/libcrypt.so.2 -> libxcrypt.so.2
+  /usr/lib/libxcrypt.a
+  /usr/lib/libxcrypt.la
+  /usr/lib/libxcrypt.so -> libxcrypt.so.2.0.0
+  /usr/lib/libxcrypt.so.2 -> libxcrypt.so.2.0.0
+  /usr/lib/libxcrypt.so.2.0.0
+  /usr/lib/pkgconfig/libcrypt.pc -> libxcrypt.pc
+  /usr/lib/pkgconfig/libxcrypt.pc
+
+Sonames: before [libcrypt.so.2], after [libxcrypt.so.2]
+pkg-config Libs: before "-L${libdir} -lcrypt", after "-L${libdir} -lxcrypt"
+
+diff before after:
+  1,6c1,7
+  < /usr/include/crypt.h
+  < /usr/lib/libcrypt.a
+  < /usr/lib/libcrypt.la
+  < /usr/lib/libcrypt.so -> libcrypt.so.2.0.0
+  < /usr/lib/libcrypt.so.2 -> libcrypt.so.2.0.0
+  < /usr/lib/libcrypt.so.2.0.0
+  ---
+  > /usr/include/xcrypt/crypt.h
+  > /usr/lib/libcrypt.so.2 -> libxcrypt.so.2
+  > /usr/lib/libxcrypt.a
+  > /usr/lib/libxcrypt.la
+  > /usr/lib/libxcrypt.so -> libxcrypt.so.2.0.0
+  > /usr/lib/libxcrypt.so.2 -> libxcrypt.so.2.0.0
+  > /usr/lib/libxcrypt.so.2.0.0
+
+==================================================================
+B. glibc hashes + glibc obsolete APIs
+==================================================================
+
+Before:
+  /usr/include/crypt.h
+  /usr/include/xcrypt.h
+  /usr/lib/libcrypt.a
+  /usr/lib/libcrypt.la
+  /usr/lib/libcrypt.so -> libcrypt.so.1.1.0
+  /usr/lib/libcrypt.so.1 -> libcrypt.so.1.1.0
+  /usr/lib/libcrypt.so.1.1.0
+  /usr/lib/libxcrypt.a -> libcrypt.a
+  /usr/lib/libxcrypt.so -> libcrypt.so
+  /usr/lib/pkgconfig/libcrypt.pc -> libxcrypt.pc
+  /usr/lib/pkgconfig/libxcrypt.pc
+
+After:
+  /usr/include/xcrypt/crypt.h
+  /usr/lib/libcrypt.so.2 -> libxcrypt.so.2
+  /usr/lib/libxcrypt.a
+  /usr/lib/libxcrypt.la
+  /usr/lib/libxcrypt.so -> libxcrypt.so.1.1.0
+  /usr/lib/libxcrypt.so.1 -> libxcrypt.so.1.1.0
+  /usr/lib/libxcrypt.so.1.1.0
+  /usr/lib/pkgconfig/libcrypt.pc -> libxcrypt.pc
+  /usr/lib/pkgconfig/libxcrypt.pc
+
+Sonames: before [libcrypt.so.1], after [libxcrypt.so.1]
+pkg-config Libs: before "-L${libdir} -lcrypt", after "-L${libdir} -lxcrypt"
+
+diff before after:
+  1,9c1,7
+  < /usr/include/crypt.h
+  < /usr/include/xcrypt.h
+  < /usr/lib/libcrypt.a
+  < /usr/lib/libcrypt.la
+  < /usr/lib/libcrypt.so -> libcrypt.so.1.1.0
+  < /usr/lib/libcrypt.so.1 -> libcrypt.so.1.1.0
+  < /usr/lib/libcrypt.so.1.1.0
+  < /usr/lib/libxcrypt.a -> libcrypt.a
+  < /usr/lib/libxcrypt.so -> libcrypt.so
+  ---
+  > /usr/include/xcrypt/crypt.h
+  > /usr/lib/libcrypt.so.2 -> libxcrypt.so.2
+  > /usr/lib/libxcrypt.a
+  > /usr/lib/libxcrypt.la
+  > /usr/lib/libxcrypt.so -> libxcrypt.so.1.1.0
+  > /usr/lib/libxcrypt.so.1 -> libxcrypt.so.1.1.0
+  > /usr/lib/libxcrypt.so.1.1.0
+
+==================================================================
+What goes missing on glibc after the rework
+==================================================================
+
+A (defaults):
+- /usr/include/crypt.h: gone (now /usr/include/xcrypt/crypt.h, which no
+  compiler searches by default). Programs that #include <crypt.h>
+  fail to compile unless they add -I/usr/include/xcrypt.
+- /usr/lib/libcrypt.so (the link the linker uses for -lcrypt): gone.
+  configure scripts that look for crypt() in -lcrypt (sudo, shadow,
+  openssh, perl, python3, linux-pam, ...) don't find it. sudo then
+  builds in "plaintext passwords" mode and rejects every real password
+  (seen on the maintainer's laptop, Dec 2026).
+- libcrypt.a and libcrypt.la: renamed to libxcrypt.a/.la.
+- The library itself is renamed: soname libcrypt.so.2 -> libxcrypt.so.2.
+  Programs linked before keep running only through FINAL's libcrypt.so.2
+  link, and FINAL's output isn't recorded by sorcery, so it isn't in the
+  install log or the spell's cache: a system installed from caches has
+  no libcrypt.so.2 at all (found by cauldron's sys check: login, su,
+  passwd, sulogin "libcrypt.so.2 => not found").
+
+B (glibc-compatible, libcrypt.so.1):
+- Everything from A, and:
+- libcrypt.so.1 is gone. After the rework the library is libxcrypt.so.1,
+  and FINAL's link is libcrypt.so.2 -> libxcrypt.so.2, which doesn't
+  exist in this build (the soname here is .so.1): a dangling link.
+  Every program linked against libcrypt.so.1 (login, su, passwd, ...)
+  then fails to start ("libcrypt.so.1: cannot open shared object
+  file"), which locks the user out. The fix that was needed on the
+  maintainer's machine was a libcrypt.so.1 link.
+- /usr/include/xcrypt.h and the libxcrypt.so/libxcrypt.a compat links
+  are gone too (--disable-xcrypt-compat-files). Upstream installs these
+  only when the obsolete APIs are on. Note that in the "before" layout
+  -lxcrypt already works here, because libxcrypt.so -> libcrypt.so.
+
+Nothing outside these files changes (the man pages and the pkg-config
+file names are the same).
